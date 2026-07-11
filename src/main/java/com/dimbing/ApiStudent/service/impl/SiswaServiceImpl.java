@@ -1,0 +1,163 @@
+package com.dimbing.ApiStudent.service.impl;
+
+import com.dimbing.ApiStudent.dto.request.SiswaRequest;
+import com.dimbing.ApiStudent.dto.response.KelasResponse;
+import com.dimbing.ApiStudent.dto.response.NilaiResponse;
+import com.dimbing.ApiStudent.dto.response.SiswaDetailResponse;
+import com.dimbing.ApiStudent.dto.response.SiswaResponse;
+import com.dimbing.ApiStudent.entity.Kelas;
+import com.dimbing.ApiStudent.entity.Siswa;
+import com.dimbing.ApiStudent.exception.DuplicateResourceException;
+import com.dimbing.ApiStudent.exception.ResourceNotFoundException;
+import com.dimbing.ApiStudent.repository.KelasRepository;
+import com.dimbing.ApiStudent.repository.NilaiRepository;
+import com.dimbing.ApiStudent.repository.SiswaRepository;
+import com.dimbing.ApiStudent.service.SiswaService;
+import com.dimbing.ApiStudent.validation.RequestValidator;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Transactional
+public class SiswaServiceImpl implements SiswaService {
+  private final SiswaRepository siswaRepository;
+  private final KelasRepository kelasRepository;
+  private final NilaiRepository nilaiRepository;
+  private final RequestValidator requestValidator;
+
+  @Override
+  public SiswaResponse create(SiswaRequest request) {
+    requestValidator.validate(request);
+    if (siswaRepository.existsByEmail(request.getEmail())) {
+      throw new DuplicateResourceException("Siswa dengan email " + request.getEmail() + " sudah ada");
+    }
+
+    Kelas kelas = kelasRepository.findById(request.getKelasId())
+            .orElseThrow(() -> ResourceNotFoundException.of("Kelas", request.getKelasId()));
+
+    Siswa siswa = Siswa.builder()
+            .nis(request.getNis())
+            .nama(request.getNama())
+            .email(request.getEmail())
+            .tanggalLahir(request.getTanggalLahir())
+            .kelas(kelas)
+            .build();
+    return toResponse(siswaRepository.save(siswa));
+  }
+
+
+  @Override
+  public SiswaResponse update(Long id, SiswaRequest request) {
+    return null;
+  }
+
+  @Override
+  public SiswaResponse getById(Long id) {
+    return toResponse(findEntityById(id));
+  }
+
+  @Override
+  public SiswaDetailResponse getDetailById(Long id) {
+    Siswa siswa = findEntityById(id);
+    List<NilaiResponse> nilaiList = nilaiRepository.findDetailsBySiswaId(id).stream()
+            .map(nilai -> NilaiResponse.builder()
+                    .id(nilai.getId())
+                    .siswaId(nilai.getSiswa().getId())
+                    .namaSiswa(nilai.getSiswa().getNama())
+                    .mapelId(nilai.getMapel().getId())
+                    .namaMapel(nilai.getMapel().getNamaMapel())
+                    .nilai(nilai.getNilai())
+                    .semester(nilai.getSemester())
+                    .build()).toList();
+
+    Double rataRata = nilaiRepository.findRataRataBySiswaId(id);
+
+    return SiswaDetailResponse.builder()
+            .id(siswa.getId())
+            .nis(siswa.getNis())
+            .nama(siswa.getNama())
+            .email(siswa.getEmail())
+            .tanggalLahir(siswa.getTanggalLahir())
+            .kelas(KelasResponse.builder()
+                    .id(siswa.getKelas().getId())
+                    .namaKelas(siswa.getKelas().getNamaKelas())
+                    .tingkat(siswa.getKelas().getTingkat())
+                    .waliKelas(siswa.getKelas().getWaliKelas())
+                    .build())
+            .nilaiList(nilaiList)
+            .rataRata(rataRata)
+            .build();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<SiswaResponse> getAll() {
+    // n+1 query
+    return siswaRepository.findAll().stream().map(this::toResponse).toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public List<SiswaResponse> getAllOptimized() {
+    // optimized
+
+    return siswaRepository.findAllWithKelas().stream().map(this::toResponse).toList();
+  }
+
+  @Override
+  public List<SiswaResponse> getByKelasId(Long kelasId) {
+    return List.of();
+  }
+
+  @Override
+  public List<SiswaResponse> search(String keyword) {
+    return List.of();
+  }
+
+  @Override
+  public List<SiswaResponse> getByWaliKelas(String waliKelas) {
+//    return siswaRepository.findByWaliKelasNative(waliKelas);
+  return null;
+  }
+
+  @Override
+  public List<SiswaResponse> findAll(Long kelasId, String keyword, String waliKelas) {
+    if (kelasId != null) {
+      return getByKelasId(kelasId);
+    } else if (keyword != null && !keyword.isBlank()) {
+      return search(keyword);
+    } else if (waliKelas != null && !waliKelas.isBlank()) {
+      return getByWaliKelas(waliKelas);
+    }
+    return getAll();
+  }
+
+  @Override
+  public void delete(Long id) {
+    Siswa siswa = findEntityById(id);
+    siswaRepository.delete(siswa);
+  }
+
+  private SiswaResponse toResponse(Siswa siswa) {
+    return SiswaResponse.builder()
+            .id(siswa.getId())
+            .nis(siswa.getNis())
+            .nama(siswa.getNama())
+            .email(siswa.getEmail())
+            .tanggalLahir(siswa.getTanggalLahir())
+            .kelasId(siswa.getKelas().getId())
+            .namaKelas(siswa.getKelas().getNamaKelas())
+            .build();
+
+  }
+
+  private Siswa findEntityById(Long id) {
+    return siswaRepository.findById(id)
+            .orElseThrow(() -> ResourceNotFoundException.of("Siswa", id));
+  }
+
+}

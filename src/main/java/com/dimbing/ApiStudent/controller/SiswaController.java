@@ -1,0 +1,45 @@
+package com.dimbing.ApiStudent.controller;
+
+import com.dimbing.ApiStudent.dto.request.SiswaRequest;
+import com.dimbing.ApiStudent.dto.response.ApiResponse;
+import com.dimbing.ApiStudent.dto.response.SiswaResponse;
+import com.dimbing.ApiStudent.service.SiswaService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/siswa")
+@RequiredArgsConstructor
+public class SiswaController {
+
+  private final SiswaService siswaService;
+
+  @PostMapping()
+  @ResponseStatus(HttpStatus.CREATED)
+  public ApiResponse<SiswaResponse> create(@RequestBody SiswaRequest siswaRequest) {
+    return ApiResponse.success("Siswa berhasil dibuat", siswaService.create(siswaRequest));
+  }
+
+  @GetMapping("/{id}")
+  public ApiResponse<SiswaResponse> getById(@PathVariable Long id) {
+    return ApiResponse.success(siswaService.getById(id));
+  }
+
+  @GetMapping
+  public ApiResponse<List<SiswaResponse>> getAll(
+          @RequestParam(required = false) Long kelasId,
+          @RequestParam(required = false) String keyword,
+          @RequestParam(required = false) String waliKelas
+  ) {
+    return ApiResponse.success(siswaService.findAll(kelasId, keyword, waliKelas));
+  }
+
+  @GetMapping("/optimized")
+  public ApiResponse<List<SiswaResponse>> getOptimized(){
+    return ApiResponse.success(siswaService.getAllOptimized());
+  }
+
+}
