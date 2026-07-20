@@ -2,6 +2,7 @@ package com.dimbing.ApiStudent.controller;
 
 import com.dimbing.ApiStudent.dto.request.SiswaRequest;
 import com.dimbing.ApiStudent.dto.response.ApiResponse;
+import com.dimbing.ApiStudent.dto.response.SiswaDetailResponse;
 import com.dimbing.ApiStudent.dto.response.SiswaResponse;
 import com.dimbing.ApiStudent.service.SiswaService;
 import lombok.RequiredArgsConstructor;
@@ -58,6 +59,23 @@ public class SiswaController {
   public ApiResponse<SiswaResponse> restore(@PathVariable Long id){
     return ApiResponse.success("Siswa berhasil di restore", siswaService.restore(id));
   }
+
+  @PutMapping("/{id}")
+  public ApiResponse<SiswaResponse> update(@PathVariable Long id, @RequestBody SiswaRequest siswaRequest) {
+    return ApiResponse.success("Siswa berhasil di update", siswaService.update(id, siswaRequest));
+  }
+
+  @PatchMapping("/{id}")
+  public ApiResponse<SiswaResponse> patch(@PathVariable Long id, @RequestBody SiswaRequest siswaRequest) {
+    return ApiResponse.success("Siswa berhasil di patch", siswaService.patch(id, siswaRequest));
+  }
+
+  @GetMapping("/{id}/detail")
+  public ApiResponse<SiswaDetailResponse> getdetailById(@PathVariable Long id){
+    return ApiResponse.success(siswaService.getDetailById(id));
+  }
+
+
 
 
 }

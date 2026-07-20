@@ -27,4 +27,6 @@ public class NilaiRequest {
 
   @NotBlank(message = "semester wajib diisi")
   private String semester;
+
+  private Long version;
 }

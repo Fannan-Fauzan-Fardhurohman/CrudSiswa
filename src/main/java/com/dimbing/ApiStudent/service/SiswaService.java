@@ -10,6 +10,7 @@ public interface SiswaService {
   SiswaResponse create(SiswaRequest request);
 
   SiswaResponse update(Long id, SiswaRequest request);
+  SiswaResponse patch(Long id, SiswaRequest request);
 
   SiswaResponse getById(Long id);
 

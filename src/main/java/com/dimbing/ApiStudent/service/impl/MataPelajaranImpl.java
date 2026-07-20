@@ -73,6 +73,7 @@ public class MataPelajaranImpl implements MataPelajaranService {
   }
 
   @Override
+  @Transactional(readOnly = true)
   public List<MataPelajaranResponse> getBelumDinilai() {
     return mataPelajaranRepository.findMapelBelumDinilai().stream().map(this::toResponse).toList();
   }

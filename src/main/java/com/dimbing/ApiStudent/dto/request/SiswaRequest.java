@@ -24,10 +24,13 @@ public class SiswaRequest {
   @NotBlank(message = "email wajib diisi")
   private String email;
 
-  @NotBlank(message = "tanggal lahir wajib diisi")
+//  @NotBlank(message = "tanggal lahir wajib diisi")
   @Past(message = "tanggal lahir harus tanggal di masa lalu")
   private LocalDate tanggalLahir;
 
   @NotNull(message = "kelasId wajib diisi")
   private Long kelasId;
+
+  private Long version;
+
 }

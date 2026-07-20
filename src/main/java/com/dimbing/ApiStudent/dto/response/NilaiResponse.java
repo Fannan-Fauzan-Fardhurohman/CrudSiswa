@@ -15,4 +15,5 @@ public class NilaiResponse {
   private String namaMapel;
   private Double nilai;
   private String semester;
+  private Long version;
 }

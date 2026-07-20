@@ -15,4 +15,6 @@ public interface NilaiRepository extends JpaRepository<Nilai, Long> {
 
   @Query("SELECT AVG(n.nilai) FROM Nilai n where n.siswa.id = :siswaId")
   Double findRataRataBySiswaId(@Param("siswaId") Long siswaId);
+
+  boolean existsBySiswaIdAndMapelIdAndSemester(Long siswaId, Long mapelId, String semester);
 }

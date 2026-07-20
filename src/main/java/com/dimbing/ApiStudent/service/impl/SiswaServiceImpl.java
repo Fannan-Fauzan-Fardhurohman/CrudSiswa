@@ -12,9 +12,12 @@ import com.dimbing.ApiStudent.exception.ResourceNotFoundException;
 import com.dimbing.ApiStudent.repository.KelasRepository;
 import com.dimbing.ApiStudent.repository.NilaiRepository;
 import com.dimbing.ApiStudent.repository.SiswaRepository;
+import com.dimbing.ApiStudent.service.LogAktivitasService;
 import com.dimbing.ApiStudent.service.SiswaService;
 import com.dimbing.ApiStudent.validation.RequestValidator;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.bytecode.enhance.VersionMismatchException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +32,7 @@ public class SiswaServiceImpl implements SiswaService {
   private final KelasRepository kelasRepository;
   private final NilaiRepository nilaiRepository;
   private final RequestValidator requestValidator;
+  private final LogAktivitasService  logAktivitasService;
 
   @Override
   public SiswaResponse create(SiswaRequest request) {
@@ -47,14 +51,65 @@ public class SiswaServiceImpl implements SiswaService {
             .tanggalLahir(request.getTanggalLahir())
             .kelas(kelas)
             .build();
+    logAktivitasService.catat("CREATE_SISWA", "Siswa id ="+ siswa.getId() + " ( "+siswa.getNama() + " ) di create");
     return toResponse(siswaRepository.save(siswa));
   }
 
 
   @Override
   public SiswaResponse update(Long id, SiswaRequest request) {
-    return null;
+    requestValidator.validate(request);
+    Siswa siswa = findActiveById(id);
+    if (request.getVersion() != null && !request.getVersion().equals(siswa.getVersion())) {
+      throw new ObjectOptimisticLockingFailureException(Siswa.class, id);
+    }
+    Kelas kelas = kelasRepository.findById(request.getKelasId())
+            .orElseThrow(() -> ResourceNotFoundException.of("Kelas", request.getKelasId()));
+
+    siswa.setNis(request.getNis());
+    siswa.setNama(request.getNama());
+    siswa.setEmail(request.getEmail());
+    siswa.setTanggalLahir(request.getTanggalLahir());
+    siswa.setKelas(kelas);
+    logAktivitasService.catat("UPDATE_SISWA", "Siswa id ="+ siswa.getId() + " ( "+siswa.getNama() + " ) di update");
+    return toResponse(siswaRepository.saveAndFlush(siswa));
   }
+
+  @Override
+  public SiswaResponse patch(Long id, SiswaRequest request) {
+    requestValidator.validate(request);
+    Siswa siswa = findActiveById(id);
+
+    if(request.getVersion() != null && !request.getVersion().equals(siswa.getVersion())) {
+      throw new ObjectOptimisticLockingFailureException(Siswa.class, id);
+    }
+
+    if(request.getNis() != null){
+      siswa.setNis(request.getNis());
+    }
+
+    if(request.getNama() != null){
+      siswa.setNama(request.getNama());
+    }
+
+    if(request.getEmail() != null){
+      siswa.setEmail(request.getEmail());
+    }
+
+    if(request.getTanggalLahir() != null){
+      siswa.setTanggalLahir(request.getTanggalLahir());
+    }
+
+    if(request.getKelasId() != null){
+      Kelas kelas = kelasRepository.findById(request.getKelasId())
+              .orElseThrow(() -> ResourceNotFoundException.of("Kelas", request.getKelasId()));
+      siswa.setKelas(kelas);
+    }
+    logAktivitasService.catat("PATCH_SISWA", "Siswa id ="+ siswa.getId() + " ( "+siswa.getNama() + " ) di patch");
+
+    return toResponse(siswaRepository.saveAndFlush(siswa));
+  }
+
 
   @Override
   public SiswaResponse getById(Long id) {
@@ -111,18 +166,17 @@ public class SiswaServiceImpl implements SiswaService {
 
   @Override
   public List<SiswaResponse> getByKelasId(Long kelasId) {
-    return List.of();
+    return siswaRepository.findByKelasIdAndDeletedFalse(kelasId).stream().map(this::toResponse).toList();
   }
 
   @Override
   public List<SiswaResponse> search(String keyword) {
-    return List.of();
+    return siswaRepository.searchByName(keyword).stream().map(this::toResponse).toList();
   }
 
   @Override
   public List<SiswaResponse> getByWaliKelas(String waliKelas) {
-//    return siswaRepository.findByWaliKelasNative(waliKelas);
-  return null;
+    return siswaRepository.findByWaliKelasNative(waliKelas);
   }
 
   @Override
@@ -141,12 +195,13 @@ public class SiswaServiceImpl implements SiswaService {
   @Override
   public void delete(Long id) {
     Siswa siswa = findEntityById(id);
-    if(siswa.isDeleted()){
+    if (siswa.isDeleted()) {
       return; // --> gak ngelakuin apa apa
     }
     siswa.setDeleted(true);
     siswa.setDeletedAt(Instant.now());
     siswaRepository.save(siswa);
+    logAktivitasService.catat("SOFT_DELETE_SISWA", "Siswa id ="+ id + " ( "+siswa.getNama() + " ) di soft delete");
   }
 
 
@@ -160,7 +215,7 @@ public class SiswaServiceImpl implements SiswaService {
   @Override
   public SiswaResponse restore(Long id) {
     Siswa siswa = findEntityById(id);
-    if(!siswa.isDeleted()){
+    if (!siswa.isDeleted()) {
       return toResponse(siswa);
     }
     siswa.setDeleted(false);
@@ -187,4 +242,8 @@ public class SiswaServiceImpl implements SiswaService {
             .orElseThrow(() -> ResourceNotFoundException.of("Siswa", id));
   }
 
+  private Siswa findActiveById(Long id) {
+    return siswaRepository.findByIdAndDeletedFalse(id)
+            .orElseThrow(() -> ResourceNotFoundException.of("Siswa", id));
+  }
 }
