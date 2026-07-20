@@ -28,5 +28,7 @@ public interface SiswaService {
   List<SiswaResponse> findAll(Long kelasId, String keyword, String waliKelas);
 
   void delete(Long id);
+  void hardDelete(Long id);
 
+  SiswaResponse restore(Long id);
 }

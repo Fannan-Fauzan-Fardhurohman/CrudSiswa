@@ -32,4 +32,8 @@ public class Nilai {
 
   @Column(name = "semester", nullable = false, length = 30)
   private String semester;
+  
+  @Version
+  @Column(name = "version", nullable = false)
+  private Long version;
 }

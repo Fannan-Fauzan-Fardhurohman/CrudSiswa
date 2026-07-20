@@ -3,6 +3,7 @@ package com.dimbing.ApiStudent.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.Instant;
 import java.time.LocalDate;
 
 @Entity
@@ -37,4 +38,14 @@ public class Siswa {
   @JoinColumn(name = "kelas_id", nullable = false)
   private Kelas kelas;
 
+  @Builder.Default
+  @Column(name = "deleted", nullable = false)
+  private boolean deleted = false;
+
+  @Column(name = "deleted_at")
+  private Instant deletedAt;
+
+  @Version
+  @Column(name = "version", nullable = false)
+  private Long version;
 }

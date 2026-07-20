@@ -18,6 +18,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -136,10 +137,36 @@ public class SiswaServiceImpl implements SiswaService {
     return getAll();
   }
 
+  // ini untuk soft delete
   @Override
   public void delete(Long id) {
     Siswa siswa = findEntityById(id);
+    if(siswa.isDeleted()){
+      return; // --> gak ngelakuin apa apa
+    }
+    siswa.setDeleted(true);
+    siswa.setDeletedAt(Instant.now());
+    siswaRepository.save(siswa);
+  }
+
+
+  // ini untuk hard delete
+  @Override
+  public void hardDelete(Long id) {
+    Siswa siswa = findEntityById(id);
     siswaRepository.delete(siswa);
+  }
+
+  @Override
+  public SiswaResponse restore(Long id) {
+    Siswa siswa = findEntityById(id);
+    if(!siswa.isDeleted()){
+      return toResponse(siswa);
+    }
+    siswa.setDeleted(false);
+    siswa.setDeletedAt(null);
+    Siswa hasil = siswaRepository.saveAndFlush(siswa);
+    return toResponse(hasil);
   }
 
   private SiswaResponse toResponse(Siswa siswa) {

@@ -42,4 +42,22 @@ public class SiswaController {
     return ApiResponse.success(siswaService.getAllOptimized());
   }
 
+  @DeleteMapping("/{id}")
+  public ApiResponse<Void> delete(@PathVariable Long id) {
+    siswaService.delete(id);
+    return ApiResponse.success("Siswa berhasil dihapus dengan soft delete", null);
+  }
+
+  @DeleteMapping("/hard-delete/{id}")
+  public ApiResponse<Void> hardDelete(@PathVariable Long id) {
+    siswaService.hardDelete(id);
+    return ApiResponse.success("Siswa berhasil dihapus dengan hard delete", null);
+  }
+
+  @PatchMapping("/{id}/restore")
+  public ApiResponse<SiswaResponse> restore(@PathVariable Long id){
+    return ApiResponse.success("Siswa berhasil di restore", siswaService.restore(id));
+  }
+
+
 }
