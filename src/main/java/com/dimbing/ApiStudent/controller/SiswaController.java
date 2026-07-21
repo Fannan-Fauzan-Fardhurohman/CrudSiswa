@@ -7,6 +7,7 @@ import com.dimbing.ApiStudent.dto.response.SiswaResponse;
 import com.dimbing.ApiStudent.service.SiswaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,6 +21,7 @@ public class SiswaController {
 
   @PostMapping()
   @ResponseStatus(HttpStatus.CREATED)
+  @PreAuthorize("hasRole('ADMIN')") // Hanya ADMIN yang boleh create siswa, guru cuma bisa lihat data siswa.
   public ApiResponse<SiswaResponse> create(@RequestBody SiswaRequest siswaRequest) {
     return ApiResponse.success("Siswa berhasil dibuat", siswaService.create(siswaRequest));
   }

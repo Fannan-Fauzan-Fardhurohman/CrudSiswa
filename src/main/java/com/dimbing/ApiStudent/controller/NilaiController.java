@@ -10,6 +10,7 @@ import com.dimbing.ApiStudent.service.NilaiService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -20,12 +21,14 @@ public class NilaiController {
 
   @PostMapping()
   @ResponseStatus(HttpStatus.CREATED)
+  @PreAuthorize("hasAnyRole('ADMIN','GURU')")
   public ApiResponse<NilaiResponse> create(@RequestBody NilaiRequest nilaiRequest) {
     return ApiResponse.success("Nilai berhasil dibuat", nilaiService.create(nilaiRequest));
   }
 
 
   @PutMapping("/{id}")
+  @PreAuthorize("hasAnyRole('ADMIN','GURU')")
   public ApiResponse<NilaiResponse> update(@PathVariable Long id, @RequestBody NilaiRequest nilaiRequest) {
     return ApiResponse.success("Nilai berhasil di update", nilaiService.update(id, nilaiRequest));
   }}

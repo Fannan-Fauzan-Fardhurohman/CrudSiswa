@@ -21,3 +21,10 @@ spring:
       path: /h2-console
 server:
   port: 8081
+
+app:
+  jwt:
+    secret: ini-adalah-secret-key-fannan-dibimbing-extra-day-7
+    expiration-ms: 3600000
+  hmac:
+    tolerance-ms: 300000
